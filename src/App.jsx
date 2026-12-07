@@ -20,7 +20,8 @@ import {
 } from 'lucide-react';
 
 async function callGemini(apiKey, parts, systemText = '') {
-  const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+  const models = ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen'];
+  
   let lastError = 'Request failed';
 
   for (const model of models) {
