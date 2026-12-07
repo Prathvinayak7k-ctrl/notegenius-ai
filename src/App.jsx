@@ -20,35 +20,45 @@ import {
 } from 'lucide-react';
 
 async function callGemini(apiKey, parts, systemText = '') {
-  const models = ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen'];
-  
+  const models = [
+    'gemini-3.1-flash-lite',
+    'gemini-3.5-flash-lite',
+    'gemini-3.6-flash',
+    'gemini-4-hydrogen',
+    'gemini-3.8-flash'
+  ];
   let lastError = 'Request failed';
 
   for (const model of models) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
-      apiKey.trim()
-    )}`;
-    const body = {
-      contents: [{ role: 'user', parts }],
-      ...(systemText ? { systemInstruction: { parts: [{ text: systemText }] } } : {})
-    };
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
+        apiKey.trim()
+      )}`;
+      const body = {
+        contents: [{ role: 'user', parts }],
+        ...(systemText ? { systemInstruction: { parts: [{ text: systemText }] } } : {})
+      };
 
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    });
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
 
-    const data = await res.json();
-    if (res.ok) {
-      const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '';
-      if (text) return text;
+      const data = await res.json();
+      if (res.ok) {
+        const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '';
+        if (text) return text;
+      }
+      lastError = `[${model}] ${data?.error?.message || `HTTP ${res.status}`}`;
+      if (res.status === 400 || res.status === 401 || res.status === 403) break;
+    } catch (err) {
+      lastError = `[${model}] ${err.message}`;
     }
-    lastError = data?.error?.message || `HTTP ${res.status}`;
-    if (res.status !== 404) break;
   }
   throw new Error(lastError);
 }
+
 
 function readImageFile(file) {
   return new Promise((resolve, reject) => {
